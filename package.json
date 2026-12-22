@@ -1,0 +1,8 @@
+{
+  "name": "inkwake-site",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Inkwake website: static pages plus a few Vercel serverless functions (admin, email, reviews).",
+  "engines": { "node": ">=18" },
+  "dependencies": { "nodemailer": "^6.9.16" }
+}

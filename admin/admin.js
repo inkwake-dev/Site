@@ -1,0 +1,138 @@
+(function () {
+  'use strict';
+  const $ = (s, r = document) => r.querySelector(s);
+  const H = { 'Content-Type': 'application/json', 'X-Requested-With': 'inkwake-admin' };
+
+  const TEMPLATES = {
+    review: { subject: 'Could you share a quick review of Inkwake?',
+      message: 'Hi {{name}},\n\nThank you for working with Inkwake. If you have a minute, we would be grateful for a short review of your experience. It helps other people decide whether we are the right team for them.\n\nYou can write it here: {{reviewLink}}\n\nThank you,\nInkwake' },
+    leads: { subject: 'Can Inkwake help with your project?',
+      message: 'Hi {{name}},\n\nI am from Inkwake. We build websites, apps, AI and data solutions for small businesses and startups.\n\nIf you have a project in mind, reply to this email with a few lines about it and we will send you a quick plan and quote.\n\nThanks,\nInkwake' },
+    freelance: { subject: 'Freelance support from Inkwake',
+      message: 'Hi {{name}},\n\nInkwake offers hands-on freelance support: web development, fixes and upgrades, AI and data work, and SEO.\n\nTell us what you need help with and we will reply with the next steps.\n\nThanks,\nInkwake' },
+    custom: { subject: '', message: '' },
+  };
+
+  async function api(path, opts = {}) {
+    const r = await fetch(path, { credentials: 'same-origin', headers: H, ...opts });
+    let j = {}; try { j = await r.json(); } catch (e) { /* empty */ }
+    if (r.status === 401 && path !== '/api/admin/login') showLogin();
+    return { ok: r.ok, status: r.status, data: j };
+  }
+  const show = (id, on) => { $(id).hidden = !on; };
+  function say(el, text, kind) { el.textContent = text || ''; el.className = 'msg' + (kind ? ' ' + kind : ''); }
+
+  function showLogin() { show('#app', false); show('#login', true); }
+  async function showApp(me) {
+    show('#login', false); show('#app', true);
+    const w = [];
+    if (!me.storage) w.push('Storage is not connected: add Upstash Redis in Vercel (reviews need it).');
+    if (!me.mail) w.push('Email is not set up: add GMAIL_USER and GMAIL_APP_PASSWORD in Vercel.');
+    $('#warn').hidden = !w.length; $('#warn').textContent = w.join(' ');
+    $('#review-url').textContent = location.origin + '/review';
+    loadLog(); loadReviews();
+  }
+
+  /* ---------- login ---------- */
+  $('#login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.submitter || $('#login-form button'); btn.disabled = true; say($('#login-msg'), '');
+    const r = await api('/api/admin/login', { method: 'POST', body: JSON.stringify({ username: $('#u').value.trim(), password: $('#p').value }) });
+    btn.disabled = false;
+    if (!r.ok) return say($('#login-msg'), r.data.message || 'Could not sign in.', 'err');
+    $('#p').value = '';
+    init();
+  });
+  $('#logout').addEventListener('click', async () => { await api('/api/admin/logout', { method: 'POST', body: '{}' }); showLogin(); });
+
+  /* ---------- tabs ---------- */
+  document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('on', x === t));
+    show('#tab-mail', t.dataset.tab === 'mail'); show('#tab-reviews', t.dataset.tab === 'reviews');
+  }));
+
+  /* ---------- email ---------- */
+  function applyTemplate() {
+    const t = TEMPLATES[$('#category').value];
+    $('#subject').value = t.subject; $('#message').value = t.message;
+  }
+  $('#category').addEventListener('change', applyTemplate);
+  applyTemplate();
+
+  $('#mail-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = $('#send-btn'); const out = $('#mail-msg');
+    const n = $('#recipients').value.split(/[\n,;]+/).filter((s) => s.trim()).length;
+    if (!confirm(`Send this email to ${n} address${n === 1 ? '' : 'es'}?`)) return;
+    btn.disabled = true; say(out, 'Sending…');
+    const r = await api('/api/admin/send-email', { method: 'POST', body: JSON.stringify({
+      category: $('#category').value, subject: $('#subject').value, message: $('#message').value, recipients: $('#recipients').value }) });
+    btn.disabled = false;
+    if (!r.ok) return say(out, r.data.message || 'Could not send.', 'err');
+    const failed = (r.data.results || []).filter((x) => !x.ok);
+    say(out, `Sent ${r.data.sent}` + (r.data.failed ? `, failed ${r.data.failed}: ` + failed.map((x) => x.to + ' (' + x.error + ')').join('; ') : '.'), r.data.failed ? 'err' : 'good');
+    if (!r.data.failed) $('#recipients').value = '';
+    loadLog();
+  });
+
+  async function loadLog() {
+    const r = await api('/api/admin/send-email'); const ul = $('#log'); ul.textContent = '';
+    (r.data.log || []).forEach((l) => {
+      const li = document.createElement('li'); li.className = 'item';
+      const m = document.createElement('div'); m.className = 'meta';
+      m.textContent = new Date(l.at).toLocaleString() + ' · ' + l.category + ' · sent ' + l.sent + (l.failed ? ', failed ' + l.failed : '');
+      const p = document.createElement('p'); p.textContent = l.subject;
+      li.append(m, p); ul.append(li);
+    });
+    if (!ul.children.length) { const li = document.createElement('li'); li.className = 'hint'; li.textContent = 'Nothing sent yet.'; ul.append(li); }
+  }
+
+  /* ---------- reviews ---------- */
+  let reviews = []; let filter = 'pending';
+  document.querySelectorAll('.chip[data-filter]').forEach((c) => c.addEventListener('click', () => {
+    filter = c.dataset.filter;
+    document.querySelectorAll('.chip[data-filter]').forEach((x) => x.classList.toggle('on', x === c));
+    renderReviews();
+  }));
+  $('#copy').addEventListener('click', () => { navigator.clipboard && navigator.clipboard.writeText($('#review-url').textContent); $('#copy').textContent = 'Copied'; setTimeout(() => ($('#copy').textContent = 'Copy'), 1500); });
+
+  async function loadReviews() {
+    const r = await api('/api/admin/reviews');
+    reviews = r.data.reviews || [];
+    const n = reviews.filter((x) => x.status === 'pending').length;
+    $('#pending-count').textContent = n; $('#pending-count').hidden = !n;
+    renderReviews();
+  }
+  function btn(label, cls, fn) { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip ' + cls; b.textContent = label; b.addEventListener('click', fn); return b; }
+  async function act(id, action) {
+    if (action === 'delete' && !confirm('Delete this review for good?')) return;
+    await api('/api/admin/reviews', { method: 'POST', body: JSON.stringify({ id, action }) });
+    loadReviews();
+  }
+  function renderReviews() {
+    const ul = $('#reviews'); ul.textContent = '';
+    const rows = reviews.filter((x) => x.status === filter);
+    rows.forEach((r) => {
+      const li = document.createElement('li'); li.className = 'item';
+      const meta = document.createElement('div'); meta.className = 'meta';
+      const who = document.createElement('span'); who.textContent = r.name + (r.role ? ' · ' + r.role : '') + (r.email ? ' · ' + r.email : '');
+      const st = document.createElement('span'); st.className = 'stars'; st.textContent = '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating);
+      meta.append(who, st);
+      const p = document.createElement('p'); p.textContent = r.message;
+      const d = document.createElement('div'); d.className = 'meta'; d.textContent = new Date(r.createdAt).toLocaleString();
+      const a = document.createElement('div'); a.className = 'actions';
+      if (r.status !== 'approved') a.append(btn('Accept', 'good', () => act(r.id, 'approve')));
+      if (r.status !== 'rejected') a.append(btn('Reject', 'bad', () => act(r.id, 'reject')));
+      if (r.status === 'approved') a.append(btn('Hide (back to pending)', '', () => act(r.id, 'pending')));
+      a.append(btn('Delete', 'bad', () => act(r.id, 'delete')));
+      li.append(meta, p, d, a); ul.append(li);
+    });
+    if (!rows.length) { const li = document.createElement('li'); li.className = 'hint'; li.textContent = 'Nothing here.'; ul.append(li); }
+  }
+
+  async function init() {
+    const r = await api('/api/admin/me');
+    if (r.data.signedIn) showApp(r.data); else showLogin();
+  }
+  init();
+})();
