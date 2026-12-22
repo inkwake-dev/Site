@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Inkwake admin</title>
+<link rel="icon" href="/assets/images/favicon.png">
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<main class="wrap">
+
+  <section id="login" class="panel narrow" hidden>
+    <h1>Inkwake admin</h1>
+    <form id="login-form" autocomplete="on">
+      <label for="u">Username</label>
+      <input id="u" name="username" autocomplete="username" required>
+      <label for="p">Password</label>
+      <input id="p" name="password" type="password" autocomplete="current-password" required>
+      <p id="login-msg" class="msg" role="alert"></p>
+      <button class="btn" type="submit">Sign in</button>
+    </form>
+  </section>
+
+  <section id="app" hidden>
+    <header class="bar">
+      <h1>Inkwake admin</h1>
+      <button id="logout" class="btn ghost" type="button">Sign out</button>
+    </header>
+    <p id="warn" class="notice" hidden></p>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab on" data-tab="mail" role="tab">Send email</button>
+      <button class="tab" data-tab="reviews" role="tab">Reviews <span id="pending-count" class="pill" hidden>0</span></button>
+    </nav>
+
+    <section id="tab-mail" class="panel">
+      <form id="mail-form">
+        <div class="row">
+          <div>
+            <label for="category">Category</label>
+            <select id="category">
+              <option value="review">Ask for a review</option>
+              <option value="leads">Lead generation</option>
+              <option value="freelance">Freelance support</option>
+              <option value="custom">Custom</option>
+            </select>
+          </div>
+          <div>
+            <label for="subject">Subject</label>
+            <input id="subject" maxlength="150" required>
+          </div>
+        </div>
+        <label for="recipients">Send to (one or many &mdash; separate with commas or new lines; <code>Name &lt;mail@site.com&gt;</code> works)</label>
+        <textarea id="recipients" rows="3" placeholder="priya@example.com, Arun &lt;arun@example.com&gt;" required></textarea>
+        <label for="message">Message <small>(use {{name}} for the person's name and {{reviewLink}} for your review page)</small></label>
+        <textarea id="message" rows="10" maxlength="5000" required></textarea>
+        <p id="mail-msg" class="msg" role="status"></p>
+        <button class="btn" type="submit" id="send-btn">Send</button>
+        <p class="hint">Each person gets their own copy, so nobody sees the other addresses. Up to 40 addresses per send and 400 a day.</p>
+      </form>
+      <h2>Recent sends</h2>
+      <ul id="log" class="list"></ul>
+    </section>
+
+    <section id="tab-reviews" class="panel" hidden>
+      <div class="filters">
+        <button class="chip on" data-filter="pending">Pending</button>
+        <button class="chip" data-filter="approved">Accepted</button>
+        <button class="chip" data-filter="rejected">Rejected</button>
+      </div>
+      <p class="hint">Share this link to collect reviews: <code id="review-url"></code> <button id="copy" class="chip" type="button">Copy</button></p>
+      <ul id="reviews" class="list"></ul>
+    </section>
+  </section>
+
+</main>
+<script src="/admin/admin.js"></script>
+</body>
+</html>

@@ -53,3 +53,26 @@ Both the Contact form and the Careers application modal POST to Web3Forms via `f
 ## Notes
 - Fully responsive (mobile → desktop), visible focus states, and `prefers-reduced-motion` support.
 - Legal copy in `terms.html` / `privacy.html` is a reasonable starting template, not legal advice — have it reviewed before publishing, especially given the third-party (Web3Forms) resume handling.
+
+---
+
+## Admin, email and reviews (added)
+
+The pages stay plain HTML, CSS and JS. A few Vercel serverless functions in `api/` (no server to run, no database server) add:
+
+- **Admin page** at `/dhanushm` (sign in with the admin username and password). Not linked anywhere on the site and marked `noindex`.
+- **Send email** from the admin page through Gmail (app password): to one or many addresses, with a category (ask for a review, lead generation, freelance support, custom). Each person gets their own copy.
+- **Reviews:** `/review` is a public form. New reviews wait in the admin page; when accepted they appear in a "What our clients say" section above the footer on the Home, About, Careers, Contact and FAQ pages.
+
+### One-time setup in Vercel (nothing secret is stored in this repository)
+
+1. **Storage (for reviews):** Vercel project > Storage > Marketplace > **Upstash Redis** (free plan) > connect it to this project. This adds the `KV_REST_API_URL` and `KV_REST_API_TOKEN` variables automatically.
+2. **Environment variables** (Project > Settings > Environment Variables, Production):
+   - `ADMIN_USER` – the admin username
+   - `ADMIN_PASSWORD` – the admin password (use a long, new one)
+   - `SESSION_SECRET` – any random text of 32+ characters
+   - `GMAIL_USER` – the Gmail address that sends the mail
+   - `GMAIL_APP_PASSWORD` – a Google **app password** for that account (Google Account > Security > 2-Step Verification > App passwords)
+3. **Redeploy** the project so the variables are picked up.
+
+Limits: 40 addresses per send, 400 emails a day (Gmail allows about 500). Lead and freelance emails end with a "reply stop" line.

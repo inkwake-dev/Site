@@ -1,0 +1,19 @@
+/* Testimonials section (loaded only when there are approved reviews) */
+.tm-section{ padding:72px 0 24px; }
+.tm-track{ display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:20px; }
+.tm-card{ margin:0; padding:24px; background:var(--ink-800); border:1px solid var(--line); border-radius:var(--radius-m); display:flex; flex-direction:column; gap:14px; transition:border-color .3s var(--ease), transform .3s var(--ease); }
+.tm-card:hover{ border-color:var(--gold-dim); transform:translateY(-3px); }
+.tm-stars{ color:var(--gold); letter-spacing:3px; font-size:16px; }
+.tm-quote{ margin:0; color:var(--paper-dim); line-height:1.65; white-space:pre-line; overflow-wrap:anywhere; }
+.tm-cap{ margin-top:auto; display:flex; flex-direction:column; gap:2px; font-size:14px; }
+.tm-cap strong{ color:var(--paper); font-family:var(--font-display); }
+.tm-cap span{ color:var(--paper-mute); font-size:13px; }
+.tm-more{ margin:28px 0 0; text-align:center; font-size:14px; }
+.tm-more a{ color:var(--gold); }
+/* On phones with several reviews the cards swipe sideways instead of making a very long page */
+@media (max-width:640px){
+  .tm-section{ padding-top:56px; }
+  .tm-track{ display:flex; overflow-x:auto; scroll-snap-type:x mandatory; gap:14px; padding-bottom:10px; -webkit-overflow-scrolling:touch; }
+  .tm-card{ flex:0 0 86%; scroll-snap-align:center; }
+}
+@media (prefers-reduced-motion:reduce){ .tm-card{ transition:none; } .tm-card:hover{ transform:none; } }

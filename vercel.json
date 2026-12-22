@@ -1,0 +1,11 @@
+{
+  "rewrites": [
+    { "source": "/dhanushm", "destination": "/admin/index.html" },
+    { "source": "/review", "destination": "/review.html" }
+  ],
+  "headers": [
+    { "source": "/dhanushm", "headers": [ { "key": "X-Robots-Tag", "value": "noindex, nofollow" }, { "key": "Cache-Control", "value": "no-store" } ] },
+    { "source": "/admin/(.*)", "headers": [ { "key": "X-Robots-Tag", "value": "noindex, nofollow" }, { "key": "Cache-Control", "value": "no-store" } ] }
+  ],
+  "functions": { "api/admin/send-email.js": { "maxDuration": 60 } }
+}
