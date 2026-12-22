@@ -36,3 +36,10 @@ textarea{ resize:vertical; }
 
 .pics{ display:flex; gap:10px; flex-wrap:wrap; margin:8px 0; }
 .pics img{ max-height:110px; width:auto; border-radius:8px; border:1px solid var(--line); }
+
+.btnrow{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:16px; }
+.btnrow .btn{ margin-top:0; }
+.detail{ margin-top:12px; display:grid; gap:6px; font-size:14px; }
+.detail .r{ display:flex; gap:8px; align-items:flex-start; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:#0e0e11; word-break:break-word; }
+.detail .r.good{ border-color:rgba(123,220,154,.4); } .detail .r.bad{ border-color:rgba(255,128,128,.5); }
+.detail .tip{ color:var(--mute); font-size:13px; }

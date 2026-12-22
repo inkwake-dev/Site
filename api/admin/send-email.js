@@ -11,6 +11,27 @@ const OPT_OUT = '\n\n--\nIf you would rather not hear from us, just reply "stop"
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const html = (text) => esc(text).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>').replace(/\n/g, '<br>');
 
+function transporter() {
+  return nodemailer.createTransport({
+    service: 'gmail',
+    auth: { user: process.env.GMAIL_USER, pass: String(process.env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '') },
+    connectionTimeout: 15000, greetingTimeout: 15000, socketTimeout: 20000,
+  });
+}
+
+/* Turn a Gmail/SMTP failure into a sentence the admin can act on. */
+function explain(e) {
+  const code = e && e.responseCode; const msg = String((e && (e.response || e.message)) || '');
+  if (code === 535 || /EAUTH|Invalid login|Username and Password not accepted/i.test(msg)) return 'Gmail refused the login. Use a 16-letter App Password (no spaces) created in the same Google account as GMAIL_USER, with 2-Step Verification on.';
+  if (code === 534 || /Application-specific password required/i.test(msg)) return 'Gmail needs an App Password for this account (turn on 2-Step Verification, then create one).';
+  if (code === 550 || code === 553 || code === 551) return 'The address was rejected: ' + msg.replace(/\s+/g, ' ').slice(0, 120);
+  if (code === 421 || code === 450 || code === 452 || /rate|limit|quota/i.test(msg)) return 'Gmail is limiting sending right now (daily limit or too fast). Try later.';
+  if (/ETIMEDOUT|ECONNECTION|ESOCKET|timeout/i.test(msg)) return 'Could not reach Gmail (timed out). Try again.';
+  return 'Could not send: ' + (e && e.code ? e.code + ' ' : '') + msg.replace(/\s+/g, ' ').slice(0, 100);
+}
+
+const mask = (a) => String(a || '').replace(/^(.).*(@.*)$/, '$1***$2');
+
 /* "a@x.com, Priya <p@y.com>" or one per line */
 function parseRecipients(raw) {
   const seen = new Set(); const ok = []; const bad = [];
@@ -28,29 +49,35 @@ function parseRecipients(raw) {
 module.exports = async (req, res) => {
   try {
     if (!u.requireAdmin(req, res)) return;
+    const configured = !!(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD);
 
-    if (req.method === 'GET') {            // recent sends
+    if (req.method === 'GET') {
+      const q = new URL(req.url, 'http://x').searchParams;
+      if (q.get('check')) {                 // connection check: logs in to Gmail, sends nothing
+        if (!configured) return u.send(res, 200, { ok: false, message: 'GMAIL_USER / GMAIL_APP_PASSWORD are not set in Vercel.' });
+        try { await transporter().verify(); return u.send(res, 200, { ok: true, sender: mask(process.env.GMAIL_USER), message: 'Connected to Gmail as ' + mask(process.env.GMAIL_USER) + '. Login works.' }); }
+        catch (e) { return u.send(res, 200, { ok: false, sender: mask(process.env.GMAIL_USER), message: explain(e) }); }
+      }
       const rows = u.redisReady() ? await u.redis('LRANGE', 'inkwake:maillog', 0, 19) : [];
-      return u.send(res, 200, { log: rows.map((r) => { try { return JSON.parse(r); } catch (e) { return null; } }).filter(Boolean) });
+      return u.send(res, 200, { sender: configured ? mask(process.env.GMAIL_USER) : '', log: rows.map((r) => { try { return JSON.parse(r); } catch (e) { return null; } }).filter(Boolean) });
     }
     if (req.method !== 'POST') return u.send(res, 405, { error: 'method' });
-    if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {
-      return u.send(res, 500, { error: 'mail_not_configured', message: 'GMAIL_USER / GMAIL_APP_PASSWORD are not set in Vercel.' });
-    }
+    if (!configured) return u.send(res, 500, { error: 'mail_not_configured', message: 'GMAIL_USER / GMAIL_APP_PASSWORD are not set in Vercel.' });
 
     const b = u.body(req);
     const category = String(b.category || '');
-    const subject = String(b.subject || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 150);
+    const test = b.test === true;
+    const subject = (test ? '[TEST] ' : '') + String(b.subject || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 150);
     const message = String(b.message || '').trim().slice(0, 5000);
     if (!CATEGORIES.includes(category)) return u.send(res, 400, { error: 'category', message: 'Choose a category.' });
-    if (!subject) return u.send(res, 400, { error: 'subject', message: 'Add a subject.' });
+    if (!String(b.subject || '').trim()) return u.send(res, 400, { error: 'subject', message: 'Add a subject.' });
     if (!message) return u.send(res, 400, { error: 'message', message: 'Write the message.' });
     const { ok: to, bad } = parseRecipients(b.recipients);
     if (bad.length) return u.send(res, 400, { error: 'recipients', message: 'Not valid: ' + bad.slice(0, 5).join(', ') });
     if (!to.length) return u.send(res, 400, { error: 'recipients', message: 'Add at least one email address.' });
     if (to.length > MAX_PER_SEND) return u.send(res, 400, { error: 'too_many', message: `Send at most ${MAX_PER_SEND} addresses at a time.` });
 
-    if (u.redisReady()) {
+    if (u.redisReady() && !test) {
       const day = new Date().toISOString().slice(0, 10);
       const used = Number(await u.redis('INCRBY', 'inkwake:mailday:' + day, to.length));
       await u.redis('EXPIRE', 'inkwake:mailday:' + day, 172800);
@@ -60,29 +87,34 @@ module.exports = async (req, res) => {
     const proto = /^localhost|^127\./.test(req.headers.host || '') ? 'http' : 'https';
     const reviewLink = `${proto}://${req.headers.host}/review`;
     const withOptOut = category === 'leads' || category === 'freelance';
-    const transport = nodemailer.createTransport({ service: 'gmail', auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD } });
+    const transport = transporter();
+    const sender = process.env.GMAIL_USER;
 
     const results = [];
     for (const r of to) {                   // one message per person, so nobody sees the other addresses
       let text = message.replace(/\{\{\s*name\s*\}\}/gi, r.name || 'there').replace(/\{\{\s*reviewLink\s*\}\}/gi, reviewLink);
       if (withOptOut) text += OPT_OUT;
       try {
-        await transport.sendMail({
-          from: `"Inkwake" <${process.env.GMAIL_USER}>`,
+        const info = await transport.sendMail({
+          from: `"Inkwake" <${sender}>`,
           to: r.name ? `"${r.name}" <${r.email}>` : r.email,
-          replyTo: process.env.GMAIL_USER,
-          subject, text, html: `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#222">${html(text)}</div>`,
+          replyTo: sender,
+          subject, text,
+          html: `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#222">${html(text)}</div>`,
+          headers: withOptOut ? { 'List-Unsubscribe': `<mailto:${sender}?subject=stop>` } : undefined,
         });
-        results.push({ to: r.email, ok: true });
-      } catch (e) {
-        results.push({ to: r.email, ok: false, error: (e && e.responseCode === 535) ? 'Gmail refused the login (check the app password)' : 'Could not send' });
-      }
+        const accepted = (info.accepted || []).map((a) => String(a).toLowerCase()).includes(r.email);
+        results.push(accepted
+          ? { to: r.email, ok: true, reply: String(info.response || '').slice(0, 80), id: String(info.messageId || '') }
+          : { to: r.email, ok: false, error: 'Gmail did not accept this address' + ((info.rejected || []).length ? ' (rejected)' : '') });
+      } catch (e) { results.push({ to: r.email, ok: false, error: explain(e) }); }
     }
     const sent = results.filter((r) => r.ok).length;
     if (u.redisReady()) {
-      await u.redis('LPUSH', 'inkwake:maillog', JSON.stringify({ at: Date.now(), category, subject, sent, failed: results.length - sent }));
+      await u.redis('LPUSH', 'inkwake:maillog', JSON.stringify({ at: Date.now(), category, subject, test, sent, failed: results.length - sent,
+        to: results.map((r) => ({ to: r.to, ok: r.ok, error: r.error || '' })).slice(0, 40) }));
       await u.redis('LTRIM', 'inkwake:maillog', 0, 99);
     }
-    return u.send(res, 200, { ok: true, sent, failed: results.length - sent, results });
+    return u.send(res, 200, { ok: true, sent, failed: results.length - sent, from: mask(sender), results });
   } catch (e) { return u.fail(res, e); }
 };

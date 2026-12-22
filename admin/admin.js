@@ -59,20 +59,44 @@
   $('#category').addEventListener('change', applyTemplate);
   applyTemplate();
 
-  $('#mail-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const btn = $('#send-btn'); const out = $('#mail-msg');
-    const n = $('#recipients').value.split(/[\n,;]+/).filter((s) => s.trim()).length;
-    if (!confirm(`Send this email to ${n} address${n === 1 ? '' : 'es'}?`)) return;
-    btn.disabled = true; say(out, 'Sending…');
+  /* remember the admin's own test address in this browser */
+  $('#myaddr').value = localStorage.getItem('inkwake_test_addr') || '';
+  $('#myaddr').addEventListener('change', () => localStorage.setItem('inkwake_test_addr', $('#myaddr').value.trim()));
+
+  function row(cls, text) { const d = document.createElement('div'); d.className = 'r ' + cls; d.textContent = text; return d; }
+  function showResults(d) {
+    const box = $('#mail-detail'); box.textContent = '';
+    (d.results || []).forEach((x) => box.append(row(x.ok ? 'good' : 'bad', (x.ok ? '✓ Accepted by Gmail: ' : '✗ Not sent: ') + x.to + (x.ok ? (x.reply ? '  (' + x.reply + ')' : '') : ' — ' + x.error))));
+    if (d.sent) { const t = document.createElement('div'); t.className = 'tip'; t.textContent = 'Sent from ' + d.from + '. If it is not in the inbox in a minute, look in Spam and Promotions, and in the Sent folder of that sending account.'; box.append(t); }
+  }
+
+  async function doSend(test) {
+    const out = $('#mail-msg'); const buttons = [$('#send-btn'), $('#test-btn')];
+    let recipients = $('#recipients').value;
+    if (test) {
+      recipients = $('#myaddr').value.trim();
+      if (!recipients) return say(out, 'Type your test address below the buttons first.', 'err');
+      localStorage.setItem('inkwake_test_addr', recipients);
+    } else {
+      const n = recipients.split(/[\n,;]+/).filter((s) => s.trim()).length;
+      if (!confirm(`Send this email to ${n} address${n === 1 ? '' : 'es'}?`)) return;
+    }
+    buttons.forEach((b) => (b.disabled = true)); say(out, 'Sending…'); $('#mail-detail').textContent = '';
     const r = await api('/api/admin/send-email', { method: 'POST', body: JSON.stringify({
-      category: $('#category').value, subject: $('#subject').value, message: $('#message').value, recipients: $('#recipients').value }) });
-    btn.disabled = false;
+      category: $('#category').value, subject: $('#subject').value, message: $('#message').value, recipients, test }) });
+    buttons.forEach((b) => (b.disabled = false));
     if (!r.ok) return say(out, r.data.message || 'Could not send.', 'err');
-    const failed = (r.data.results || []).filter((x) => !x.ok);
-    say(out, `Sent ${r.data.sent}` + (r.data.failed ? `, failed ${r.data.failed}: ` + failed.map((x) => x.to + ' (' + x.error + ')').join('; ') : '.'), r.data.failed ? 'err' : 'good');
-    if (!r.data.failed) $('#recipients').value = '';
+    say(out, `Accepted by Gmail: ${r.data.sent}` + (r.data.failed ? `, failed: ${r.data.failed}` : '') + (test ? ' (test copy)' : ''), r.data.failed ? 'err' : 'good');
+    showResults(r.data);
+    if (!test && !r.data.failed) $('#recipients').value = '';
     loadLog();
+  }
+  $('#mail-form').addEventListener('submit', (e) => { e.preventDefault(); doSend(false); });
+  $('#test-btn').addEventListener('click', () => doSend(true));
+  $('#check-btn').addEventListener('click', async () => {
+    const out = $('#mail-msg'); say(out, 'Checking…'); $('#mail-detail').textContent = '';
+    const r = await api('/api/admin/send-email?check=1');
+    say(out, r.data.message || 'No answer.', r.data.ok ? 'good' : 'err');
   });
 
   async function loadLog() {
@@ -80,9 +104,10 @@
     (r.data.log || []).forEach((l) => {
       const li = document.createElement('li'); li.className = 'item';
       const m = document.createElement('div'); m.className = 'meta';
-      m.textContent = new Date(l.at).toLocaleString() + ' · ' + l.category + ' · sent ' + l.sent + (l.failed ? ', failed ' + l.failed : '');
+      m.textContent = new Date(l.at).toLocaleString() + ' · ' + l.category + (l.test ? ' · test' : '') + ' · accepted ' + l.sent + (l.failed ? ', failed ' + l.failed : '');
       const p = document.createElement('p'); p.textContent = l.subject;
-      li.append(m, p); ul.append(li);
+      const t = document.createElement('div'); t.className = 'meta'; t.textContent = (l.to || []).map((x) => (x.ok ? '✓ ' : '✗ ') + x.to + (x.error ? ' (' + x.error + ')' : '')).join('   ');
+      li.append(m, p); if (t.textContent) li.append(t); ul.append(li);
     });
     if (!ul.children.length) { const li = document.createElement('li'); li.className = 'hint'; li.textContent = 'Nothing sent yet.'; ul.append(li); }
   }
