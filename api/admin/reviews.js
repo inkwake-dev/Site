@@ -11,7 +11,7 @@ module.exports = async (req, res) => {
       const items = [];
       for (let i = 1; i < flat.length; i += 2) { try { items.push(JSON.parse(flat[i])); } catch (e) { /* skip */ } }
       items.sort((a, b) => b.createdAt - a.createdAt);
-      return u.send(res, 200, { reviews: items });
+      return u.send(res, 200, { reviews: items, total: items.length });
     }
     if (req.method === 'POST') {
       const { id, action } = u.body(req);
