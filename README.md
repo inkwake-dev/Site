@@ -62,7 +62,7 @@ The pages stay plain HTML, CSS and JS. A few Vercel serverless functions in `api
 
 - **Admin page** at `/dhanushm` (sign in with the admin username and password). Not linked anywhere on the site and marked `noindex`.
 - **Send email** from the admin page through Gmail (app password): to one or many addresses, with a category (ask for a review, lead generation, freelance support, custom). Each person gets their own copy.
-- **Reviews:** `/review` is a public form. New reviews wait in the admin page; when accepted they appear in a "What our clients say" section above the footer on the Home, About, Careers, Contact and FAQ pages.
+- **Reviews:** the `/review` form opens only from the personal, single-use link inside an "Ask for a review" email (30 days). New reviews wait in the admin page; when accepted they appear in a "What our clients say" section above the footer on the Home, About, Careers, Contact and FAQ pages.
 
 ### One-time setup in Vercel (nothing secret is stored in this repository)
 

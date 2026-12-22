@@ -118,4 +118,22 @@ function fail(res, e) {
   return send(res, 500, { error: 'server_error' });
 }
 
-module.exports = { redis, redisReady, send, body, clientIp, rateLimit, safeEqual, sleep, makeSessionCookie, clearSessionCookie, isAdmin, requireAdmin, csrfOk, fail };
+/* Personal, single-use review links: only an email sent from the admin page carries one. */
+const TOKEN_RE = /^[A-Za-z0-9_-]{20,40}$/;
+const TOKEN_DAYS = 30;
+const tokenKey = (t) => 'inkwake:rtoken:' + t;
+async function makeReviewToken(email, name) {
+  const tok = crypto.randomBytes(18).toString('base64url');
+  await redis('SET', tokenKey(tok), JSON.stringify({ email, name: name || '', at: Date.now() }), 'EX', TOKEN_DAYS * 86400);
+  return tok;
+}
+async function readReviewToken(tok) {
+  if (!TOKEN_RE.test(String(tok || ''))) return null;
+  const raw = await redis('GET', tokenKey(tok));
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch (e) { return null; }
+}
+/* true only for the first caller: the link works once */
+async function useReviewToken(tok) { return Number(await redis('DEL', tokenKey(tok))) === 1; }
+
+module.exports = { makeReviewToken, readReviewToken, useReviewToken, redis, redisReady, send, body, clientIp, rateLimit, safeEqual, sleep, makeSessionCookie, clearSessionCookie, isAdmin, requireAdmin, csrfOk, fail };

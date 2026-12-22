@@ -61,8 +61,7 @@
       track.append(card);
     });
 
-    const more = el('p', 'tm-more'); const a = el('a', null, 'Share your experience'); a.href = '/review'; more.append(a);
-    wrap.append(head, track, more); sec.append(wrap);
+    wrap.append(head, track); sec.append(wrap);
     footer.parentNode.insertBefore(sec, footer);
   }
 })();

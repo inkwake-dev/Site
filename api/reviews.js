@@ -14,6 +14,8 @@ module.exports = async (req, res) => {
     if (req.method !== 'POST') return u.send(res, 405, { error: 'method' });
     const b = u.body(req);
     if (b.website) return u.send(res, 200, { ok: true });            // honeypot: bots fill this
+    const invite = await u.readReviewToken(b.token);
+    if (!invite) return u.send(res, 403, { error: 'invalid_link', message: 'This review link is not valid, or it has already been used. Please ask Inkwake for a new one.' });
     if (!(await u.rateLimit('review:' + u.clientIp(req), 3, 3600))) {
       return u.send(res, 429, { error: 'too_many', message: 'Please try again later.' });
     }
@@ -45,8 +47,9 @@ module.exports = async (req, res) => {
 
     if (Number(await u.redis('HLEN', 'inkwake:reviews')) >= 1000) return u.send(res, 503, { error: 'full' });
 
+    if (!(await u.useReviewToken(b.token))) return u.send(res, 403, { error: 'invalid_link', message: 'This review link has already been used.' });
     const id = crypto.randomUUID();
-    const rec = { id, name, role, email, title, type, typeOther, college, emoji, rating, aspects, message,
+    const rec = { id, name, role, email: email || invite.email, title, type, typeOther, college, emoji, rating, aspects, message,
       hasPhoto: !!photo, hasShot: !!shot, status: 'pending', createdAt: Date.now() };
     if (photo) await u.redis('HSET', 'inkwake:rimg', id + ':photo', photo);
     if (shot) await u.redis('HSET', 'inkwake:rimg', id + ':shot', shot);

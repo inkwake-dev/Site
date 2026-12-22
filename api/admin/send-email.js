@@ -88,14 +88,21 @@ module.exports = async (req, res) => {
       if (used > MAX_PER_DAY) return u.send(res, 429, { error: 'daily_limit', message: `Daily limit of ${MAX_PER_DAY} emails reached.` });
     }
 
+    const needsLink = /\{\{\s*reviewLink\s*\}\}/i.test(message);
+    if (category === 'review' && !needsLink) return u.send(res, 400, { error: 'message', message: 'A review request must contain {{reviewLink}}, because the review page only opens from that personal link.' });
+    if (needsLink && !u.redisReady()) return u.send(res, 503, { error: 'storage_not_configured', message: 'Storage is needed to create review links.' });
+
     const proto = /^localhost|^127\./.test(req.headers.host || '') ? 'http' : 'https';
-    const reviewLink = `${proto}://${req.headers.host}/review`;
+    const reviewBase = `${proto}://${req.headers.host}/review`;
     const withOptOut = category === 'leads' || category === 'freelance';
     const transport = transporter();
     const sender = process.env.GMAIL_USER;
 
     const results = [];
     for (const r of to) {                   // one message per person, so nobody sees the other addresses
+      let reviewLink = '';
+      try { if (needsLink) reviewLink = `${reviewBase}?t=${await u.makeReviewToken(r.email, r.name)}`; }
+      catch (e) { results.push({ to: r.email, ok: false, error: 'Could not create the review link' }); continue; }
       let text = message.replace(/\{\{\s*name\s*\}\}/gi, r.name || 'there').replace(/\{\{\s*reviewLink\s*\}\}/gi, reviewLink);
       text += SIGNATURE;
       if (withOptOut) text += OPT_OUT;
