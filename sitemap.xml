@@ -1,52 +1,31 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <!-- Home Page -->
   <url>
     <loc>https://inkwake.vercel.app/</loc>
-    <lastmod>2026-07-20</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>1.0</priority>
+    <lastmod>2026-12-22</lastmod>
   </url>
-  <!-- About Page -->
   <url>
     <loc>https://inkwake.vercel.app/about.html</loc>
-    <lastmod>2026-07-20</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <lastmod>2026-12-22</lastmod>
   </url>
-  <!-- Careers Page -->
   <url>
     <loc>https://inkwake.vercel.app/career.html</loc>
-    <lastmod>2026-07-20</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <lastmod>2026-12-22</lastmod>
   </url>
-  <!-- Contact Page -->
   <url>
     <loc>https://inkwake.vercel.app/contact.html</loc>
-    <lastmod>2026-07-20</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <lastmod>2026-12-22</lastmod>
   </url>
-  <!-- FAQ Page -->
   <url>
     <loc>https://inkwake.vercel.app/faq.html</loc>
-    <lastmod>2026-07-20</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
+    <lastmod>2026-12-22</lastmod>
   </url>
-  <!-- Terms Page -->
-  <url>
-    <loc>https://inkwake.vercel.app/terms.html</loc>
-    <lastmod>2026-07-20</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.3</priority>
-  </url>
-  <!-- Privacy Policy Page -->
   <url>
     <loc>https://inkwake.vercel.app/privacy.html</loc>
-    <lastmod>2026-07-20</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.3</priority>
+    <lastmod>2026-12-22</lastmod>
+  </url>
+  <url>
+    <loc>https://inkwake.vercel.app/terms.html</loc>
+    <lastmod>2026-12-22</lastmod>
   </url>
 </urlset>

@@ -1,5 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /api/
 
-# Direct path to your production sitemap
 Sitemap: https://inkwake.vercel.app/sitemap.xml
