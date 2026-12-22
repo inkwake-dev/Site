@@ -13,7 +13,7 @@ module.exports = async (req, res) => {
   try {
     if (req.method !== 'POST') return u.send(res, 405, { error: 'method' });
     const b = u.body(req);
-    if (b.hp_zq7) return u.send(res, 200, { ok: true });            // honeypot: bots fill this
+    if (b.hp_zq7) return u.send(res, 200, { ok: true, saved: false });            // honeypot: bots fill this
     const invite = await u.readReviewToken(b.token);
     if (!invite) return u.send(res, 403, { error: 'invalid_link', message: 'This review link is not valid, or it has already been used. Please ask Inkwake for a new one.' });
     if (!(await u.rateLimit('review:' + u.clientIp(req), 3, 3600))) {
@@ -54,6 +54,8 @@ module.exports = async (req, res) => {
     if (photo) await u.redis('HSET', 'inkwake:rimg', id + ':photo', photo);
     if (shot) await u.redis('HSET', 'inkwake:rimg', id + ':shot', shot);
     await u.redis('HSET', 'inkwake:reviews', id, JSON.stringify(rec));
-    return u.send(res, 200, { ok: true });
+    const stored = await u.redis('HGET', 'inkwake:reviews', id);      // read it back to be sure it was saved
+    if (!stored) return u.send(res, 500, { error: 'not_saved', message: 'Your review could not be saved. Please try again.' });
+    return u.send(res, 200, { ok: true, saved: true });
   } catch (e) { return u.fail(res, e); }
 };

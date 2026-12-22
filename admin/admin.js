@@ -124,7 +124,12 @@
 
   async function loadReviews() {
     const r = await api('/api/admin/reviews');
+    const info = $('#review-info');
+    if (!r.ok) { info.textContent = 'Could not load reviews: ' + (r.data.message || r.data.error || ('error ' + r.status)); info.className = 'msg err'; reviews = []; renderReviews(); return; }
     reviews = r.data.reviews || [];
+    const c = (s) => reviews.filter((x) => x.status === s).length;
+    info.textContent = 'Stored: ' + reviews.length + ' (pending ' + c('pending') + ', accepted ' + c('approved') + ', rejected ' + c('rejected') + ') · updated ' + new Date().toLocaleTimeString();
+    info.className = 'hint';
     const n = reviews.filter((x) => x.status === 'pending').length;
     $('#pending-count').textContent = n; $('#pending-count').hidden = !n;
     renderReviews();

@@ -103,6 +103,7 @@
       const j = await r.json().catch(() => ({}));
       if (r.status === 403) { form.style.display = 'none'; gate.style.display = 'block'; return; }
       if (!r.ok) throw new Error(j.message || 'Could not send your review. Please try again.');
+      if (!j.saved) throw new Error('Your review was not saved. Please reload this page and try again.');
       form.style.display = 'none'; ok.classList.add('show'); ok.style.display = 'block'; ok.scrollIntoView({ block: 'center', behavior: 'smooth' });
     } catch (err) {
       setErr($('r-message'), err.message);
