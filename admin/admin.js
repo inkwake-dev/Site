@@ -119,13 +119,19 @@
       const st = document.createElement('span'); st.className = 'stars'; st.textContent = '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating);
       meta.append(who, st);
       const p = document.createElement('p'); p.textContent = r.message;
+      const TYPES = { ai: 'AI / ML', data: 'Data / Power BI', web: 'Web app', mobile: 'Mobile app', design: 'Design', seo: 'SEO', college: 'College project', other: 'Other' };
+      const proj = document.createElement('div'); proj.className = 'meta';
+      proj.textContent = [r.emoji, r.title, (r.type === 'other' && r.typeOther) ? r.typeOther : TYPES[r.type], r.college].filter(Boolean).join(' · ');
+      const asp = Object.entries(r.aspects || {}).map(([k, v]) => k + ' ' + v + '★').join('  ');
+      const pics = document.createElement('div'); pics.className = 'pics';
+      [['photo', r.hasPhoto], ['shot', r.hasShot]].forEach(([k, has]) => { if (!has) return; const a = document.createElement('a'); a.href = '/api/review-image?id=' + r.id + '&k=' + k; a.target = '_blank'; a.rel = 'noopener'; const im = document.createElement('img'); im.src = a.href; im.alt = k; im.loading = 'lazy'; a.append(im); pics.append(a); });
       const d = document.createElement('div'); d.className = 'meta'; d.textContent = new Date(r.createdAt).toLocaleString();
       const a = document.createElement('div'); a.className = 'actions';
       if (r.status !== 'approved') a.append(btn('Accept', 'good', () => act(r.id, 'approve')));
       if (r.status !== 'rejected') a.append(btn('Reject', 'bad', () => act(r.id, 'reject')));
       if (r.status === 'approved') a.append(btn('Hide (back to pending)', '', () => act(r.id, 'pending')));
       a.append(btn('Delete', 'bad', () => act(r.id, 'delete')));
-      li.append(meta, p, d, a); ul.append(li);
+      const kids = [meta]; if (proj.textContent) kids.push(proj); kids.push(p); if (asp) { const e = document.createElement('div'); e.className = 'meta'; e.textContent = asp; kids.push(e); } if (pics.children.length) kids.push(pics); kids.push(d, a); li.append(...kids); ul.append(li);
     });
     if (!rows.length) { const li = document.createElement('li'); li.className = 'hint'; li.textContent = 'Nothing here.'; ul.append(li); }
   }

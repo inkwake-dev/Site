@@ -33,3 +33,6 @@ textarea{ resize:vertical; }
 .actions{ display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
 .actions .chip.good{ border-color:var(--ok); color:var(--ok); } .actions .chip.bad{ border-color:var(--bad); color:var(--bad); }
 @media (max-width:600px){ .row{ grid-template-columns:1fr; } .panel{ padding:14px; } }
+
+.pics{ display:flex; gap:10px; flex-wrap:wrap; margin:8px 0; }
+.pics img{ max-height:110px; width:auto; border-radius:8px; border:1px solid var(--line); }

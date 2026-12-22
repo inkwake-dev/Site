@@ -1,13 +1,26 @@
 /* Testimonials section (loaded only when there are approved reviews) */
 .tm-section{ padding:72px 0 24px; }
-.tm-track{ display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:20px; }
+.tm-track{ display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:20px; }
 .tm-card{ margin:0; padding:24px; background:var(--ink-800); border:1px solid var(--line); border-radius:var(--radius-m); display:flex; flex-direction:column; gap:14px; transition:border-color .3s var(--ease), transform .3s var(--ease); }
 .tm-card:hover{ border-color:var(--gold-dim); transform:translateY(-3px); }
 .tm-stars{ color:var(--gold); letter-spacing:3px; font-size:16px; }
 .tm-quote{ margin:0; color:var(--paper-dim); line-height:1.65; white-space:pre-line; overflow-wrap:anywhere; }
-.tm-cap{ margin-top:auto; display:flex; flex-direction:column; gap:2px; font-size:14px; }
-.tm-cap strong{ color:var(--paper); font-family:var(--font-display); }
-.tm-cap span{ color:var(--paper-mute); font-size:13px; }
+.tm-top{ display:flex; justify-content:space-between; align-items:center; }
+.tm-emoji{ font-size:26px; line-height:1; }
+.tm-proj{ display:flex; flex-direction:column; gap:2px; padding-bottom:10px; border-bottom:1px solid var(--line); }
+.tm-proj strong{ color:var(--paper); font-family:var(--font-display); font-size:15px; }
+.tm-proj span{ color:var(--gold-soft); font-size:12px; font-family:var(--font-mono); }
+.tm-chips{ display:flex; flex-wrap:wrap; gap:6px; }
+.tm-chips span{ font-size:11px; padding:4px 9px; border:1px solid var(--line-strong); border-radius:999px; color:var(--paper-dim); }
+.tm-shot{ display:block; border-radius:10px; overflow:hidden; border:1px solid var(--line); }
+.tm-shot img{ width:100%; height:auto; max-height:200px; object-fit:cover; transition:transform .4s var(--ease); }
+.tm-shot:hover img{ transform:scale(1.04); }
+.tm-cap{ margin-top:auto; display:flex; align-items:center; gap:12px; font-size:14px; }
+.tm-av{ width:44px; height:44px; border-radius:50%; object-fit:cover; flex:0 0 44px; border:1px solid var(--line-strong); }
+.tm-init{ display:flex; align-items:center; justify-content:center; background:var(--gold); color:var(--ink-950); font-family:var(--font-display); font-weight:700; }
+.tm-who{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+.tm-who strong{ color:var(--paper); font-family:var(--font-display); }
+.tm-who span{ color:var(--paper-mute); font-size:13px; }
 .tm-more{ margin:28px 0 0; text-align:center; font-size:14px; }
 .tm-more a{ color:var(--gold); }
 /* On phones with several reviews the cards swipe sideways instead of making a very long page */
