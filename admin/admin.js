@@ -48,6 +48,7 @@
   document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => {
     document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('on', x === t));
     show('#tab-mail', t.dataset.tab === 'mail'); show('#tab-reviews', t.dataset.tab === 'reviews');
+    if (t.dataset.tab === 'reviews') loadReviews();
   }));
 
   /* ---------- email ---------- */
