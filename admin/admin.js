@@ -59,20 +59,46 @@
   $('#category').addEventListener('change', applyTemplate);
   applyTemplate();
 
-  $('#mail-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const btn = $('#send-btn'); const out = $('#mail-msg');
-    const n = $('#recipients').value.split(/[\n,;]+/).filter((s) => s.trim()).length;
-    if (!confirm(`Send this email to ${n} address${n === 1 ? '' : 'es'}?`)) return;
-    btn.disabled = true; say(out, 'Sending…');
+  /* remember the admin's own test address in this browser */
+  $('#myaddr').value = localStorage.getItem('inkwake_test_addr') || '';
+  $('#myaddr').addEventListener('change', () => localStorage.setItem('inkwake_test_addr', $('#myaddr').value.trim()));
+
+  function row(cls, text) { const d = document.createElement('div'); d.className = 'r ' + cls; d.textContent = text; return d; }
+  function showResults(d) {
+    const box = $('#mail-detail'); box.textContent = '';
+    (d.results || []).forEach((x) => box.append(row(x.ok ? 'good' : 'bad', (x.ok ? '✓ Accepted by Gmail: ' : '✗ Not sent: ') + x.to + (x.ok ? (x.reply ? '  (' + x.reply + ')' : '') : ' — ' + x.error))));
+    if (d.sent) { const t = document.createElement('div'); t.className = 'tip'; t.textContent = 'Sent from ' + d.from + '. If it is not in the inbox in a minute, look in Spam and Promotions, and in the Sent folder of that sending account.'; box.append(t); }
+  }
+
+  async function doSend(test) {
+    const out = $('#mail-msg'); const buttons = [$('#send-btn'), $('#test-btn')];
+    let recipients = $('#recipients').value;
+    if (test) {
+      recipients = $('#myaddr').value.trim();
+      if (!recipients) return say(out, 'Type your test address below the buttons first.', 'err');
+      localStorage.setItem('inkwake_test_addr', recipients);
+    } else {
+      const n = recipients.split(/[\n,;]+/).filter((s) => s.trim()).length;
+      const unnamed = /\{\{\s*name\s*\}\}/i.test($('#message').value) ? recipients.split(/[\n,;]+/).filter((s) => s.trim() && !/</.test(s)).length : 0;
+      const note = unnamed ? `\n\n${unnamed} address${unnamed === 1 ? ' has' : 'es have'} no name, so the greeting will read "Hi there". Mail that looks bulk is more likely to go to spam. Write them as: Name <mail@site.com>.` : '';
+      if (!confirm(`Send this email to ${n} address${n === 1 ? '' : 'es'}?${note}`)) return;
+    }
+    buttons.forEach((b) => (b.disabled = true)); say(out, 'Sending…'); $('#mail-detail').textContent = '';
     const r = await api('/api/admin/send-email', { method: 'POST', body: JSON.stringify({
-      category: $('#category').value, subject: $('#subject').value, message: $('#message').value, recipients: $('#recipients').value }) });
-    btn.disabled = false;
+      category: $('#category').value, subject: $('#subject').value, message: $('#message').value, recipients, test }) });
+    buttons.forEach((b) => (b.disabled = false));
     if (!r.ok) return say(out, r.data.message || 'Could not send.', 'err');
-    const failed = (r.data.results || []).filter((x) => !x.ok);
-    say(out, `Sent ${r.data.sent}` + (r.data.failed ? `, failed ${r.data.failed}: ` + failed.map((x) => x.to + ' (' + x.error + ')').join('; ') : '.'), r.data.failed ? 'err' : 'good');
-    if (!r.data.failed) $('#recipients').value = '';
+    say(out, `Accepted by Gmail: ${r.data.sent}` + (r.data.failed ? `, failed: ${r.data.failed}` : '') + (test ? ' (test copy)' : ''), r.data.failed ? 'err' : 'good');
+    showResults(r.data);
+    if (!test && !r.data.failed) $('#recipients').value = '';
     loadLog();
+  }
+  $('#mail-form').addEventListener('submit', (e) => { e.preventDefault(); doSend(false); });
+  $('#test-btn').addEventListener('click', () => doSend(true));
+  $('#check-btn').addEventListener('click', async () => {
+    const out = $('#mail-msg'); say(out, 'Checking…'); $('#mail-detail').textContent = '';
+    const r = await api('/api/admin/send-email?check=1');
+    say(out, r.data.message || 'No answer.', r.data.ok ? 'good' : 'err');
   });
 
   async function loadLog() {
@@ -80,9 +106,10 @@
     (r.data.log || []).forEach((l) => {
       const li = document.createElement('li'); li.className = 'item';
       const m = document.createElement('div'); m.className = 'meta';
-      m.textContent = new Date(l.at).toLocaleString() + ' · ' + l.category + ' · sent ' + l.sent + (l.failed ? ', failed ' + l.failed : '');
+      m.textContent = new Date(l.at).toLocaleString() + ' · ' + l.category + (l.test ? ' · test' : '') + ' · accepted ' + l.sent + (l.failed ? ', failed ' + l.failed : '');
       const p = document.createElement('p'); p.textContent = l.subject;
-      li.append(m, p); ul.append(li);
+      const t = document.createElement('div'); t.className = 'meta'; t.textContent = (l.to || []).map((x) => (x.ok ? '✓ ' : '✗ ') + x.to + (x.error ? ' (' + x.error + ')' : '')).join('   ');
+      li.append(m, p); if (t.textContent) li.append(t); ul.append(li);
     });
     if (!ul.children.length) { const li = document.createElement('li'); li.className = 'hint'; li.textContent = 'Nothing sent yet.'; ul.append(li); }
   }
@@ -119,13 +146,19 @@
       const st = document.createElement('span'); st.className = 'stars'; st.textContent = '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating);
       meta.append(who, st);
       const p = document.createElement('p'); p.textContent = r.message;
+      const TYPES = { ai: 'AI / ML', data: 'Data / Power BI', web: 'Web app', mobile: 'Mobile app', design: 'Design', seo: 'SEO', college: 'College project', other: 'Other' };
+      const proj = document.createElement('div'); proj.className = 'meta';
+      proj.textContent = [r.emoji, r.title, (r.type === 'other' && r.typeOther) ? r.typeOther : TYPES[r.type], r.college].filter(Boolean).join(' · ');
+      const asp = Object.entries(r.aspects || {}).map(([k, v]) => k + ' ' + v + '★').join('  ');
+      const pics = document.createElement('div'); pics.className = 'pics';
+      [['photo', r.hasPhoto], ['shot', r.hasShot]].forEach(([k, has]) => { if (!has) return; const a = document.createElement('a'); a.href = '/api/review-image?id=' + r.id + '&k=' + k; a.target = '_blank'; a.rel = 'noopener'; const im = document.createElement('img'); im.src = a.href; im.alt = k; im.loading = 'lazy'; a.append(im); pics.append(a); });
       const d = document.createElement('div'); d.className = 'meta'; d.textContent = new Date(r.createdAt).toLocaleString();
       const a = document.createElement('div'); a.className = 'actions';
       if (r.status !== 'approved') a.append(btn('Accept', 'good', () => act(r.id, 'approve')));
       if (r.status !== 'rejected') a.append(btn('Reject', 'bad', () => act(r.id, 'reject')));
       if (r.status === 'approved') a.append(btn('Hide (back to pending)', '', () => act(r.id, 'pending')));
       a.append(btn('Delete', 'bad', () => act(r.id, 'delete')));
-      li.append(meta, p, d, a); ul.append(li);
+      const kids = [meta]; if (proj.textContent) kids.push(proj); kids.push(p); if (asp) { const e = document.createElement('div'); e.className = 'meta'; e.textContent = asp; kids.push(e); } if (pics.children.length) kids.push(pics); kids.push(d, a); li.append(...kids); ul.append(li);
     });
     if (!rows.length) { const li = document.createElement('li'); li.className = 'hint'; li.textContent = 'Nothing here.'; ul.append(li); }
   }

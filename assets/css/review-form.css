@@ -1,0 +1,18 @@
+.field .opt{ color:var(--paper-mute); font-family:var(--font-body); }
+.field .lbl{ font-size:13px; color:var(--paper-mute); font-family:var(--font-mono); }
+.field[hidden]{ display:none; }
+.field input[type="file"]{ padding:10px; background:var(--ink-800); border:1px dashed var(--line-strong); border-radius:var(--radius-s); color:var(--paper-dim); }
+.pic-prev{ margin-top:8px; max-height:120px; width:auto; border-radius:10px; border:1px solid var(--line); }
+.star-input{ display:inline-flex; gap:4px; }
+.star-input button{ background:none; border:0; padding:4px; font-size:30px; line-height:1; color:var(--ink-600); cursor:pointer; transition:transform .15s var(--ease), color .15s; }
+.star-input button.on{ color:var(--gold); }
+.star-input button:hover{ transform:scale(1.15); }
+.star-input button:focus-visible, .emoji-input button:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; border-radius:8px; }
+.aspects{ display:grid; grid-template-columns:1fr 1fr; gap:6px 28px; }
+.aspect{ display:flex; justify-content:space-between; align-items:center; gap:10px; padding:4px 0; border-bottom:1px solid var(--line); font-size:14px; color:var(--paper-dim); }
+.aspect .star-input button{ font-size:22px; padding:2px; }
+.emoji-input{ display:flex; gap:10px; flex-wrap:wrap; }
+.emoji-input button{ font-size:30px; line-height:1; padding:8px 12px; background:var(--ink-800); border:1px solid var(--line); border-radius:14px; cursor:pointer; transition:transform .15s var(--ease), border-color .15s; }
+.emoji-input button:hover{ transform:translateY(-2px); }
+.emoji-input button.on{ border-color:var(--gold); background:rgba(242,183,5,.12); }
+@media (max-width:640px){ .aspects{ grid-template-columns:1fr; } .star-input button{ font-size:34px; padding:6px; } .aspect .star-input button{ font-size:26px; } }

@@ -11,6 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/style.css">
+<link rel="stylesheet" href="assets/css/review-form.css">
 <link
     rel="stylesheet"
     href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
@@ -75,42 +76,104 @@
 
       <form id="review-form" class="form-grid" novalidate>
         <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0;height:0;width:0;">
+
         <div class="field">
           <label for="r-name">Your name</label>
           <input type="text" id="r-name" name="name" maxlength="60" required autocomplete="name">
           <span class="error-msg"></span>
         </div>
         <div class="field">
-          <label for="r-role">Role / company <span style="color:var(--paper-mute)">(optional)</span></label>
+          <label for="r-role">Role / company <span class="opt">(optional)</span></label>
           <input type="text" id="r-role" name="role" maxlength="80" autocomplete="organization-title">
           <span class="error-msg"></span>
         </div>
         <div class="field">
-          <label for="r-email">Email <span style="color:var(--paper-mute)">(optional, never shown on the site)</span></label>
+          <label for="r-email">Email <span class="opt">(optional, never shown on the site)</span></label>
           <input type="email" id="r-email" name="email" maxlength="120" autocomplete="email">
           <span class="error-msg"></span>
         </div>
         <div class="field">
-          <label for="r-rating">Rating</label>
-          <select id="r-rating" name="rating" required>
+          <label for="r-title">Project title <span class="opt">(optional)</span></label>
+          <input type="text" id="r-title" name="title" maxlength="90" placeholder="e.g. Hospital appointment app">
+          <span class="error-msg"></span>
+        </div>
+
+        <div class="field">
+          <label for="r-type">Type of project</label>
+          <select id="r-type" name="type" required>
             <option value="">Select</option>
-            <option value="5">5 &mdash; Excellent</option>
-            <option value="4">4 &mdash; Very good</option>
-            <option value="3">3 &mdash; Good</option>
-            <option value="2">2 &mdash; Fair</option>
-            <option value="1">1 &mdash; Poor</option>
+            <option value="ai">AI / Machine Learning</option>
+            <option value="data">Data analytics / Power BI</option>
+            <option value="web">Web application</option>
+            <option value="mobile">Mobile app</option>
+            <option value="design">Website / UI design</option>
+            <option value="seo">SEO</option>
+            <option value="college">College / academic project</option>
+            <option value="other">Other</option>
           </select>
           <span class="error-msg"></span>
         </div>
+        <div class="field" id="f-college" hidden>
+          <label for="r-college">Which college?</label>
+          <input type="text" id="r-college" name="college" maxlength="100" autocomplete="off">
+          <span class="error-msg"></span>
+        </div>
+        <div class="field" id="f-other" hidden>
+          <label for="r-other">What kind of project?</label>
+          <input type="text" id="r-other" name="typeOther" maxlength="60" autocomplete="off">
+          <span class="error-msg"></span>
+        </div>
+
+        <div class="field full">
+          <span class="lbl">Overall rating</span>
+          <div class="star-input" data-key="rating" role="radiogroup" aria-label="Overall rating"></div>
+          <span class="error-msg"></span>
+        </div>
+
+        <div class="field full">
+          <span class="lbl">Rate our service <span class="opt">(optional)</span></span>
+          <div class="aspects">
+            <div class="aspect"><span>Communication</span><div class="star-input" data-key="communication" role="radiogroup" aria-label="Communication"></div></div>
+            <div class="aspect"><span>Quality of work</span><div class="star-input" data-key="quality" role="radiogroup" aria-label="Quality of work"></div></div>
+            <div class="aspect"><span>Delivery on time</span><div class="star-input" data-key="delivery" role="radiogroup" aria-label="Delivery on time"></div></div>
+            <div class="aspect"><span>Value for money</span><div class="star-input" data-key="value" role="radiogroup" aria-label="Value for money"></div></div>
+          </div>
+        </div>
+
+        <div class="field full">
+          <span class="lbl">How did it feel? <span class="opt">(optional)</span></span>
+          <div class="emoji-input" role="radiogroup" aria-label="How did it feel">
+            <button type="button" data-emoji="😍" aria-label="Loved it">😍</button>
+            <button type="button" data-emoji="😊" aria-label="Happy">😊</button>
+            <button type="button" data-emoji="🙂" aria-label="Good">🙂</button>
+            <button type="button" data-emoji="😐" aria-label="Okay">😐</button>
+            <button type="button" data-emoji="🙁" aria-label="Not happy">🙁</button>
+          </div>
+        </div>
+
         <div class="field full">
           <label for="r-message">Your review</label>
           <textarea id="r-message" name="message" rows="6" maxlength="600" required placeholder="What did we build or fix for you, and how was it to work with us?"></textarea>
           <span class="error-msg"></span>
         </div>
+
+        <div class="field">
+          <label for="r-photo">Your photo <span class="opt">(optional)</span></label>
+          <input type="file" id="r-photo" accept="image/*">
+          <img class="pic-prev" id="prev-photo" alt="" hidden>
+          <span class="error-msg"></span>
+        </div>
+        <div class="field">
+          <label for="r-shot">Project image / screenshot <span class="opt">(optional)</span></label>
+          <input type="file" id="r-shot" accept="image/*">
+          <img class="pic-prev" id="prev-shot" alt="" hidden>
+          <span class="error-msg"></span>
+        </div>
+
         <div class="field full">
           <label style="display:flex;gap:10px;align-items:flex-start;font-family:var(--font-body);font-size:14px;color:var(--paper-dim);">
             <input type="checkbox" id="r-consent" name="consent" style="margin-top:4px;width:auto;">
-            <span>I agree that Inkwake may show my name and review on its website.</span>
+            <span>I agree that Inkwake may show my name, review and the pictures I added on its website.</span>
           </label>
           <span class="error-msg"></span>
         </div>

@@ -57,7 +57,14 @@
         <label for="message">Message <small>(use {{name}} for the person's name and {{reviewLink}} for your review page)</small></label>
         <textarea id="message" rows="10" maxlength="5000" required></textarea>
         <p id="mail-msg" class="msg" role="status"></p>
-        <button class="btn" type="submit" id="send-btn">Send</button>
+        <div class="btnrow">
+          <button class="btn" type="submit" id="send-btn">Send</button>
+          <button class="btn ghost" type="button" id="test-btn">Send test to me</button>
+          <button class="btn ghost" type="button" id="check-btn">Check Gmail connection</button>
+        </div>
+        <label for="myaddr">My test address <small>(saved in this browser only)</small></label>
+        <input id="myaddr" type="email" placeholder="you@gmail.com" autocomplete="off">
+        <div id="mail-detail" class="detail" aria-live="polite"></div>
         <p class="hint">Each person gets their own copy, so nobody sees the other addresses. Up to 40 addresses per send and 400 a day.</p>
       </form>
       <h2>Recent sends</h2>

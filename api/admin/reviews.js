@@ -16,7 +16,7 @@ module.exports = async (req, res) => {
     if (req.method === 'POST') {
       const { id, action } = u.body(req);
       if (!id || typeof id !== 'string') return u.send(res, 400, { error: 'id' });
-      if (action === 'delete') { await u.redis('HDEL', 'inkwake:reviews', id); return u.send(res, 200, { ok: true }); }
+      if (action === 'delete') { await u.redis('HDEL', 'inkwake:reviews', id); await u.redis('HDEL', 'inkwake:rimg', id + ':photo', id + ':shot'); return u.send(res, 200, { ok: true }); }
       if (!ACTIONS[action]) return u.send(res, 400, { error: 'action' });
       const raw = await u.redis('HGET', 'inkwake:reviews', id);
       if (!raw) return u.send(res, 404, { error: 'not_found' });
