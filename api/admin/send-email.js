@@ -9,7 +9,11 @@ const MAX_PER_DAY = 400;      // Gmail allows about 500 a day; stay below it
 const OPT_OUT = '\n\n--\nIf you would rather not hear from us, just reply "stop" and we will not write again.';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const html = (text) => esc(text).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>').replace(/\n/g, '<br>');
+/* The review link shows as a short readable link instead of a bare long URL; other links stay as they are. */
+const html = (text, reviewLink) => esc(text)
+  .replace(/(https?:\/\/[^\s<]+)/g, (m) => '<a href="' + m + '">' + (reviewLink && m === esc(reviewLink) ? 'Write your review (takes a minute)' : m) + '</a>')
+  .replace(/\n/g, '<br>');
+const SIGNATURE = '\n\nInkwake\nFreelance software, AI & data studio\nhttps://inkwake.vercel.app';
 
 function transporter() {
   return nodemailer.createTransport({
@@ -93,6 +97,7 @@ module.exports = async (req, res) => {
     const results = [];
     for (const r of to) {                   // one message per person, so nobody sees the other addresses
       let text = message.replace(/\{\{\s*name\s*\}\}/gi, r.name || 'there').replace(/\{\{\s*reviewLink\s*\}\}/gi, reviewLink);
+      text += SIGNATURE;
       if (withOptOut) text += OPT_OUT;
       try {
         const info = await transport.sendMail({
@@ -100,7 +105,7 @@ module.exports = async (req, res) => {
           to: r.name ? `"${r.name}" <${r.email}>` : r.email,
           replyTo: sender,
           subject, text,
-          html: `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#222">${html(text)}</div>`,
+          html: `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#222">${html(text, reviewLink)}</div>`,
           headers: withOptOut ? { 'List-Unsubscribe': `<mailto:${sender}?subject=stop>` } : undefined,
         });
         const accepted = (info.accepted || []).map((a) => String(a).toLowerCase()).includes(r.email);

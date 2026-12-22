@@ -79,7 +79,9 @@
       localStorage.setItem('inkwake_test_addr', recipients);
     } else {
       const n = recipients.split(/[\n,;]+/).filter((s) => s.trim()).length;
-      if (!confirm(`Send this email to ${n} address${n === 1 ? '' : 'es'}?`)) return;
+      const unnamed = /\{\{\s*name\s*\}\}/i.test($('#message').value) ? recipients.split(/[\n,;]+/).filter((s) => s.trim() && !/</.test(s)).length : 0;
+      const note = unnamed ? `\n\n${unnamed} address${unnamed === 1 ? ' has' : 'es have'} no name, so the greeting will read "Hi there". Mail that looks bulk is more likely to go to spam. Write them as: Name <mail@site.com>.` : '';
+      if (!confirm(`Send this email to ${n} address${n === 1 ? '' : 'es'}?${note}`)) return;
     }
     buttons.forEach((b) => (b.disabled = true)); say(out, 'Sending…'); $('#mail-detail').textContent = '';
     const r = await api('/api/admin/send-email', { method: 'POST', body: JSON.stringify({
