@@ -74,7 +74,13 @@
         <p>Your review has been received. It will appear on the site once we have approved it.</p>
       </div>
 
-      <form id="review-form" class="form-grid" novalidate>
+      <div class="form-success" id="review-gate" style="display:none;" role="status">
+        <h3>This page is by invitation.</h3>
+        <p>You can write a review from the personal link in the email Inkwake sent you. Each link works once. If yours has expired or was already used, ask us and we will send a new one.</p>
+        <p><a href="index.html" class="btn btn-ghost btn-sm">Back to home</a></p>
+      </div>
+
+      <form id="review-form" style="display:none;" class="form-grid" novalidate>
         <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0;height:0;width:0;">
 
         <div class="field">

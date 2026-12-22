@@ -29,7 +29,6 @@
     if (!me.storage) w.push('Storage is not connected: add Upstash Redis in Vercel (reviews need it).');
     if (!me.mail) w.push('Email is not set up: add GMAIL_USER and GMAIL_APP_PASSWORD in Vercel.');
     $('#warn').hidden = !w.length; $('#warn').textContent = w.join(' ');
-    $('#review-url').textContent = location.origin + '/review';
     loadLog(); loadReviews();
   }
 
@@ -121,7 +120,6 @@
     document.querySelectorAll('.chip[data-filter]').forEach((x) => x.classList.toggle('on', x === c));
     renderReviews();
   }));
-  $('#copy').addEventListener('click', () => { navigator.clipboard && navigator.clipboard.writeText($('#review-url').textContent); $('#copy').textContent = 'Copied'; setTimeout(() => ($('#copy').textContent = 'Copy'), 1500); });
 
   async function loadReviews() {
     const r = await api('/api/admin/reviews');

@@ -7,7 +7,17 @@
   const $ = (id) => document.getElementById(id);
   const ok = $('review-success');
   const btn = form.querySelector('button[type="submit"]');
+  const token = new URLSearchParams(location.search).get('t') || '';
+  const gate = $('review-gate');
   const state = { rating: 0, communication: 0, quality: 0, delivery: 0, value: 0, emoji: '', photo: '', shot: '' };
+
+  /* The form opens only for a valid personal link. */
+  (async function checkLink() {
+    let good = false, name = '';
+    try { const r = await fetch('/api/review-token?t=' + encodeURIComponent(token)); const j = await r.json(); good = !!j.valid; name = j.name || ''; } catch (e) { /* treat as closed */ }
+    if (good) { form.style.display = ''; if (name && !$('r-name').value) $('r-name').value = name; }
+    else { gate.style.display = 'block'; }
+  })();
 
   const setErr = (el, msg) => { const box = el.closest('.field'); const s = box && box.querySelector('.error-msg'); if (s) s.textContent = msg || ''; };
 
@@ -75,7 +85,7 @@
       title: $('r-title').value.trim(), type, college: $('r-college').value.trim(), typeOther: $('r-other').value.trim(),
       rating: state.rating, emoji: state.emoji, message: $('r-message').value.trim(),
       aspects: { communication: state.communication, quality: state.quality, delivery: state.delivery, value: state.value },
-      photo: state.photo, shot: state.shot, consent: $('r-consent').checked, website: form.website.value,
+      token, photo: state.photo, shot: state.shot, consent: $('r-consent').checked, website: form.website.value,
     };
     let bad = false; const first = [];
     const fail = (el, msg) => { setErr(el, msg); bad = true; first.push(el); };
@@ -91,6 +101,7 @@
     try {
       const r = await fetch('/api/reviews', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
       const j = await r.json().catch(() => ({}));
+      if (r.status === 403) { form.style.display = 'none'; gate.style.display = 'block'; return; }
       if (!r.ok) throw new Error(j.message || 'Could not send your review. Please try again.');
       form.style.display = 'none'; ok.classList.add('show'); ok.style.display = 'block'; ok.scrollIntoView({ block: 'center', behavior: 'smooth' });
     } catch (err) {
