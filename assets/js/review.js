@@ -85,7 +85,7 @@
       title: $('r-title').value.trim(), type, college: $('r-college').value.trim(), typeOther: $('r-other').value.trim(),
       rating: state.rating, emoji: state.emoji, message: $('r-message').value.trim(),
       aspects: { communication: state.communication, quality: state.quality, delivery: state.delivery, value: state.value },
-      token, photo: state.photo, shot: state.shot, consent: $('r-consent').checked, website: form.website.value,
+      token, photo: state.photo, shot: state.shot, consent: $('r-consent').checked, hp_zq7: form.hp_zq7.value,
     };
     let bad = false; const first = [];
     const fail = (el, msg) => { setErr(el, msg); bad = true; first.push(el); };
